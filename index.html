@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pixel Quest Resume · 像素横版简历</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#7FB4F0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Inter,sans-serif;
+  color:#1B2430;user-select:none;-webkit-font-smoothing:antialiased}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#grain{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:.45;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.045) 0 1px,transparent 1px 3px)}
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;background:#fff;opacity:0;transition:opacity .5s ease-out}
+#vig{position:fixed;inset:0;z-index:8;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 54%,rgba(12,22,40,.28) 100%)}
+
+.px{background:#FDFBF5;border:3px solid #1B2430;border-radius:5px;
+  box-shadow:0 8px 0 rgba(20,30,48,.20),0 18px 40px rgba(20,30,48,.22),inset 0 0 0 2px #fff}
+.pxbtn{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:#2563EB;color:#fff;
+  border:3px solid #1B2430;border-radius:4px;font-weight:800;letter-spacing:.03em;padding:11px 20px;font-size:14.5px;
+  box-shadow:0 5px 0 #14306B;transition:transform .07s,box-shadow .07s;text-decoration:none}
+.pxbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #14306B}
+.pxbtn.d{background:#FDFBF5;color:#1B2430;box-shadow:0 5px 0 rgba(20,30,48,.32)}
+.pxbtn.g{background:#12A150;box-shadow:0 5px 0 #0A5E2F}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;padding:11px 12px;display:flex;gap:7px;
+  align-items:flex-start;flex-wrap:wrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.hcell{background:rgba(20,30,48,.86);color:#fff;border:2px solid rgba(255,255,255,.92);border-radius:4px;
+  padding:5px 10px;font-size:12px;font-weight:800;letter-spacing:.03em;line-height:1.3;
+  box-shadow:0 3px 0 rgba(12,22,40,.35);white-space:nowrap}
+.hcell b{color:#FFCE45}
+.hcell .sub{display:block;font-size:9px;opacity:.65;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+#hudRight{margin-left:auto;display:flex;gap:7px;pointer-events:auto}
+.icobtn{background:rgba(20,30,48,.86);color:#fff;border:2px solid rgba(255,255,255,.92);border-radius:4px;
+  padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 rgba(12,22,40,.35);white-space:nowrap}
+.icobtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(12,22,40,.35)}
+.icobtn.on{background:#2563EB;border-color:#fff}
+#steps{position:fixed;left:12px;top:70px;z-index:19;display:flex;gap:6px;pointer-events:none}
+.step{background:rgba(20,30,48,.6);color:rgba(255,255,255,.75);border:2px solid rgba(255,255,255,.75);
+  border-radius:4px;padding:3px 9px;font-size:10.5px;font-weight:800;letter-spacing:.04em;
+  box-shadow:0 2px 0 rgba(12,22,40,.3);transition:background .25s,color .25s}
+.step.on{background:#2563EB;color:#fff;border-color:#fff}
+.step.done{background:#12A150;color:#fff;border-color:#fff}
+
+/* ---------- 路边看板 ---------- */
+#boards{position:fixed;inset:0;z-index:12;pointer-events:none}
+.bd{position:absolute;width:min(560px,82vw);pointer-events:auto;
+  background:#FDFBF5;border:3px solid #1B2430;border-radius:6px;
+  box-shadow:0 8px 0 rgba(20,30,48,.22),0 20px 40px rgba(20,30,48,.24),inset 0 0 0 2px #fff;
+  opacity:0;transform:translateY(18px) scale(.97);transition:opacity .3s,transform .34s cubic-bezier(.2,.9,.3,1.25);
+  will-change:transform,opacity}
+.bd.in{opacity:1;transform:translateY(0) scale(1)}
+.bd:before,.bd:after{content:"";position:absolute;top:100%;width:11px;height:var(--leg,90px);
+  background:linear-gradient(90deg,#8C6538,#7C5B33 55%,#5F441F);border-radius:0 0 2px 2px}
+.bd:before{left:34px} .bd:after{right:34px}
+.bd-h{display:flex;align-items:center;gap:11px;padding:13px 17px 11px;border-bottom:2px solid rgba(27,36,48,.12);
+  background:linear-gradient(#F1F5FD,#FDFBF5);border-radius:3px 3px 0 0}
+.bd-i{width:34px;height:34px;flex:0 0 34px;border:3px solid #1B2430;border-radius:5px;background:#FFCE45;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#5A3A08;
+  box-shadow:0 3px 0 rgba(20,30,48,.2)}
+.bd-i.blue{background:#2563EB;color:#fff}
+.bd-i.star{background:#5B6BF0;color:#fff}
+.bd-i.green{background:#12A150;color:#fff}
+.bd-eye{font-size:10px;font-weight:900;letter-spacing:.16em;color:#2563EB;text-transform:uppercase}
+.bd-t{font-size:17px;font-weight:900;color:#1B2430;line-height:1.28;margin-top:2px}
+.bd-d{margin-left:auto;font-size:11px;font-weight:800;color:#5A3A08;background:#FFCE45;
+  border:2px solid #1B2430;border-radius:4px;padding:3px 9px;white-space:nowrap;box-shadow:0 2px 0 rgba(20,30,48,.16)}
+.bd-b{padding:12px 17px 14px}
+.bd-l{font-size:13.5px;line-height:1.75;color:#33414F;padding-left:16px;position:relative;margin-bottom:5px}
+.bd-l:last-child{margin-bottom:0}
+.bd-l:before{content:"";position:absolute;left:0;top:8px;width:7px;height:7px;background:#2563EB;border-radius:1px}
+.bd-l b{color:#1B2430}
+.bd-w{margin-top:11px;padding-top:11px;border-top:2px dashed rgba(27,36,48,.16)}
+.bd-wt{font-size:10.5px;font-weight:900;letter-spacing:.12em;color:#5B6BF0;margin-bottom:7px}
+.bd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bd-chip{font-size:12px;font-weight:800;color:#3B45C4;background:#EEF0FE;border:2px solid #C7CDFA;
+  border-radius:6px;padding:3px 10px;line-height:1.5}
+.bd-chip small{display:block;font-size:10.5px;font-weight:700;color:#6B74A8;letter-spacing:0}
+.sk-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:9px}
+.sk-k{flex:0 0 62px;font-size:11px;font-weight:900;color:#2563EB;letter-spacing:.08em;padding-top:2px}
+.sk-v{font-size:13px;line-height:1.7;color:#33414F}
+.bd-ct{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.bd-ct span{font-size:13px;font-weight:800;color:#2563EB;background:#fff;border:2px solid #2563EB;
+  border-radius:20px;padding:4px 13px}
+.bd-prog{height:4px;background:rgba(27,36,48,.12);border-radius:2px;overflow:hidden;margin-top:11px}
+.bd-prog i{display:block;height:100%;width:0%;background:#2563EB}
+
+/* ---------- 遮罩 ---------- */
+.ov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;
+  background:rgba(12,22,40,.74);backdrop-filter:blur(4px)}
+.ov.on{display:flex}
+.ovbox{width:min(720px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:26px 26px 22px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:900;letter-spacing:.16em;
+  color:#12A150;background:#E7F7EE;border:2px solid #A8E0C1;border-radius:20px;padding:4px 12px}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:#12A150;display:block}
+.logo{margin-top:14px;font-size:clamp(34px,8vw,60px);font-weight:900;letter-spacing:-.02em;line-height:1;color:#1B2430}
+.logo em{display:block;font-style:normal;color:#2563EB;font-size:.46em;margin-top:10px;line-height:1.25}
+.subline{margin-top:12px;font-size:15px;font-weight:700;color:#33414F;line-height:1.65}
+.stats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.stats div{flex:1 1 116px;max-width:150px;background:#fff;border:2px solid #1B2430;border-radius:4px;padding:9px 8px;
+  box-shadow:0 4px 0 rgba(20,30,48,.16)}
+.stats b{display:block;font-size:20px;font-weight:900;color:#2563EB;line-height:1.15}
+.stats span{font-size:10px;font-weight:800;color:#6B7684;letter-spacing:.04em}
+.chips{margin:16px 0 4px;display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.chip{background:#fff;border:2px solid #2563EB;color:#2563EB;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:800}
+.keys{margin-top:16px;font-size:12px;color:#6B7684;font-weight:700;line-height:2}
+.kbd{display:inline-block;background:#1B2430;color:#fff;border-radius:4px;padding:2px 8px;
+  font-size:11px;font-weight:900;margin:0 2px;box-shadow:0 2px 0 rgba(12,22,40,.4)}
+.btns{margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+#read .ovbox{text-align:left}
+.rd-h{font-size:28px;font-weight:900;color:#1B2430;text-align:center;letter-spacing:-.01em}
+.rd-sub{text-align:center;font-size:13.5px;color:#5A6675;margin-top:7px;font-weight:600;line-height:1.7}
+.rd-sec{margin-top:24px}
+.rd-st{display:inline-block;background:#2563EB;color:#fff;font-size:12.5px;font-weight:900;
+  letter-spacing:.1em;padding:4px 12px;border-radius:4px;box-shadow:0 3px 0 #14306B}
+.rd-it{margin-top:13px}
+.rd-ih{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:5px}
+.rd-in{font-weight:900;font-size:14.5px;color:#1B2430}
+.rd-id{font-size:11px;font-weight:800;background:#FFCE45;border:2px solid #1B2430;color:#5A3A08;
+  border-radius:4px;padding:1px 8px}
+.rd-l{font-size:13.5px;line-height:1.8;color:#33414F;padding-left:16px;position:relative;margin-bottom:4px}
+.rd-l:before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;background:#2563EB;border-radius:1px}
+.rd-l b{color:#1B2430}
+.rd-works{margin:12px 0 6px;font-size:11.5px;font-weight:900;letter-spacing:.1em;color:#5B6BF0}
+
+#touch{position:fixed;inset:auto 0 0 0;z-index:30;display:none;justify-content:space-between;
+  padding:0 16px 18px;pointer-events:none}
+#touch .pad{display:flex;gap:12px;pointer-events:auto}
+.tbtn{width:64px;height:64px;border-radius:50%;background:rgba(253,251,245,.86);border:3px solid #1B2430;
+  display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#1B2430;
+  box-shadow:0 4px 0 rgba(12,22,40,.32)}
+.tbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(12,22,40,.32);background:#FFCE45}
+.tbtn.jump{background:rgba(37,99,235,.92);color:#fff;width:76px;height:76px;font-size:17px}
+@media(max-width:820px){#touch{display:flex}}
+@media(hover:none) and (pointer:coarse){#touch{display:flex}}
+@media(max-width:600px){
+  .bd{width:88vw}.bd-t{font-size:15.5px}.bd-l{font-size:12.5px}.sk-v{font-size:12px}
+  .hcell{font-size:11px;padding:4px 8px}.step{font-size:9.5px;padding:3px 7px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="cv"></canvas>
+<div id="grain"></div><div id="vig"></div>
+<div id="flash"></div>
+<div id="boards"></div>
+
+<div id="hud">
+  <div class="hcell"><span class="sub" id="hStageL">当前</span><span id="hStage">自我介绍</span></div>
+  <div class="hcell"><span class="sub" id="hCoinL">金币</span>● <b id="hCoin">0</b></div>
+  <div class="hcell"><span class="sub" id="hLifeL">生命</span>♥ <b id="hLife">3</b></div>
+  <div id="hudRight">
+    <div class="icobtn on" id="btnAuto">▶ AUTO</div>
+    <div class="icobtn" id="btnLang">EN</div>
+    <div class="icobtn" id="btnMute">♪</div>
+    <div class="icobtn" id="btnRead">▤</div>
+  </div>
+</div>
+<div id="steps"></div>
+
+<div class="ov on" id="start">
+  <div class="ovbox px">
+    <span class="eyebrow"><i></i><span id="stOpen"></span></span>
+    <div class="logo" id="stName"></div>
+    <div class="subline" id="stTag"></div>
+    <div class="stats" id="stStats"></div>
+    <div class="chips" id="stChips"></div>
+    <div class="keys" id="stKeys"></div>
+    <div class="btns">
+      <div class="pxbtn" id="btnStart">▶ <span id="btnStartT"></span></div>
+      <div class="pxbtn d" id="btnRead2">▤ <span id="btnReadT"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="win">
+  <div class="ovbox px">
+    <div class="logo" id="wTitle"></div>
+    <div class="subline" id="wWords"></div>
+    <div class="chips" id="wChips"></div>
+    <div class="btns">
+      <a class="pxbtn g" id="btnMail" href="#">✉ <span id="btnMailT"></span></a>
+      <div class="pxbtn d" id="btnRead3">▤ <span id="btnRead3T"></span></div>
+      <div class="pxbtn d" id="btnAgain">↺ <span id="btnAgainT"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="read">
+  <div class="ovbox px">
+    <div id="rdBody"></div>
+    <div class="btns" style="margin-top:24px">
+      <div class="pxbtn" id="btnBack">◀ <span id="btnBackT"></span></div>
+      <div class="pxbtn d" id="btnPrint">⎙ <span id="btnPrintT"></span></div>
+    </div>
+  </div>
+</div>
+
+<div id="touch">
+  <div class="pad"><div class="tbtn" id="tLeft">◀</div><div class="tbtn" id="tRight">▶</div></div>
+  <div class="pad"><div class="tbtn jump" id="tJump">JUMP</div></div>
+</div>
+
+<script>
+/* ============================================================
+   数据：四块 —— 自我介绍 / 三段工作经历 / 技能 / 联系方式
+   ============================================================ */
+const L = (zh, en) => ({ zh, en });
+
+/* ------------------------------------------------------------------
+   ①  改这一段 = 换成你自己的简历
+   · 每条内容都写成 L("中文", "English") —— 两种语言各一份, 右上角可切换。
+   · jobs 想放几段放几段(建议 2~4), 每段 lines 建议 2~3 条。
+   · works 是"我做的东西", 会以 ★ chip 挂在那段经历的看板里。
+   · 关卡 / 场景 / 木牌位置全部自动生成, 下面的代码一行都不用动。
+   ------------------------------------------------------------------ */
+const CV = {
+  name: "张小满",
+  tagline: L("把复杂的东西做成看得懂的样子", "Making complicated things easy to look at"),
+  role: L("前端工程师 / 交互开发", "Frontend Engineer / Interaction"),
+  open: L("正在看机会", "OPEN TO OPPORTUNITIES"),
+  mail: "you@example.com",
+  contacts: [L("you@example.com","you@example.com"), L("github.com/yourname","github.com/yourname"),
+             L("📍 深圳","📍 Shenzhen")],
+  stats: [
+    { v:"3y",   k:L("前端经验","years of frontend") },
+    { v:"40+",  k:L("沉淀通用组件","shared components") },
+    { v:"60fps",k:L("万级数据点渲染","points at 60fps") },
+    { v:"CN/EN",k:L("双语工作","bilingual") }
+  ],
+
+  intro: {
+    eye: L("自我介绍", "ABOUT"), icon: "◆", tone: "blue",
+    title: L("张小满 ｜ 前端工程师", "Xiaoman Zhang | Frontend Engineer"),
+    lines: [
+      L("这是示例数据 —— 用文本编辑器打开本文件, 搜索 const CV, 换成你自己的就行。",
+        "This is sample data — open this file in any text editor, search for const CV, and swap in your own."),
+      L("三年前端, 做过后台系统、数据看板, 和几个自娱自乐的小游戏(比如这个)。",
+        "Three years of frontend: admin systems, dashboards, and a few games built for fun (like this one)."),
+      L("喜欢把复杂的东西做成看得懂、玩得动的样子。",
+        "I like turning complicated things into something you can read — and play.")
+    ]
+  },
+
+  jobs: [
+    { eye: L("工作经历 01 / 03", "EXPERIENCE 01 / 03"), icon: "▲",
+      title: L("某某工作室 ｜ 独立开发", "Indie Studio | Solo Developer"),
+      date: L("2020.06 — 2021.06", "Jun 2020 — Jun 2021"),
+      lines: [
+        L("一个人做完设计、前端与上线, 第一个产品跑到了盈利。",
+          "Did design, frontend and deployment alone; the first product reached profitability."),
+        L("靠用户反馈迭代, 两个月内把留存翻了一倍。",
+          "Iterated on user feedback and doubled retention in two months.")
+      ]},
+    { eye: L("工作经历 02 / 03", "EXPERIENCE 02 / 03"), icon: "▲",
+      title: L("某某网络 ｜ 前端开发", "Some Network | Frontend Developer"),
+      date: L("2021.07 — 2023.05", "Jul 2021 — May 2023"),
+      lines: [
+        L("电商后台中台化改造, 沉淀 40+ 通用组件。",
+          "Refactored the e-commerce admin into a shared platform; 40+ reusable components."),
+        L("用 Canvas 做实时行情图, 万级数据点稳定 60fps。",
+          "Built a realtime chart in Canvas — 10k+ points at a steady 60fps."),
+        L("推动组件库文档化, 新人上手时间从两周降到三天。",
+          "Documented the component library; onboarding went from two weeks to three days.")
+      ]},
+    { eye: L("工作经历 03 / 03", "EXPERIENCE 03 / 03"), icon: "▲",
+      title: L("某某科技 ｜ 前端工程师", "Some Tech | Frontend Engineer"),
+      date: L("2023.06 — 至今", "Jun 2023 — Present"),
+      lines: [
+        L("负责数据看板从 0 到 1, 日活 2 万+。",
+          "Built the analytics dashboard from scratch; 20k+ daily active users."),
+        L("首屏加载从 4.2s 压到 1.1s, 打包体积砍掉一半。",
+          "Cut first paint from 4.2s to 1.1s and halved the bundle."),
+        L("带 2 名实习生, 负责代码评审与前端分享。",
+          "Mentored two interns; ran code review and internal frontend talks.")
+      ],
+      worksTitle: L("★ 我做的东西", "★ WHAT I BUILT"),
+      works: [
+        { n: L("数据看板","Analytics Dashboard"), d: L("0→1, 日活 2 万+","0→1, 20k DAU") },
+        { n: L("组件库","Component Library"),     d: L("40+ 组件, 团队复用","40+ shared components") },
+        { n: L("实时行情图","Realtime Chart"),     d: L("Canvas, 万级点 60fps","Canvas, 10k points at 60fps") },
+        { n: L("这个简历","This Resume"),          d: L("单文件, 零依赖","One file, zero dependencies") }
+      ]}
+  ],
+
+  skills: {
+    eye: L("专业技能", "SKILLS"), icon: "✦", tone: "star",
+    title: L("能拿出手的四块", "Four things I'm good at"),
+    rows: [
+      { k: L("语言","LANG"),      v: L("TypeScript · JavaScript · HTML · CSS",
+                                       "TypeScript · JavaScript · HTML · CSS") },
+      { k: L("框架","FRAMEWORK"), v: L("React · Vue 3 · Next.js · Vite · Webpack",
+                                       "React · Vue 3 · Next.js · Vite · Webpack") },
+      { k: L("图形","GRAPHICS"),  v: L("Canvas 2D · WebGL 入门 · CSS 动画",
+                                       "Canvas 2D · intro WebGL · CSS animation") },
+      { k: L("工程","ENG"),       v: L("Node.js · Git · CI/CD · 单元测试",
+                                       "Node.js · Git · CI/CD · unit testing") }
+    ],
+    edu: L("计算机科学与技术 · 本科 ｜ 某某大学 ｜ 2017.09 — 2021.06",
+           "BSc Computer Science | Some University | 2017 — 2021")
+  },
+
+  contact: {
+    eye: L("联系方式", "GET IN TOUCH"), icon: "✉", tone: "green",
+    title: L("聊聊？", "Let's talk"),
+    line: L("在看新机会, 邮件最快。", "Open to new opportunities — email is fastest.")
+  }
+};
+
+// 主角配色。⚠️ 刻意避开了"红帽 + 红衣 + 蓝背带裤"那套经典搭配 —— 玩法不受版权保护, 但角色形象受。
+const HERO = {
+  cap:      "#1D4FD8",   // 帽檐
+  patch:    "#FFFFFF",   // 帽子上的小色块
+  shirt:    "#2563EB",   // 上衣 + 袖子
+  overalls: "#16233C",   // 背带裤 + 腿
+  button:   "#FFCE45",   // 背带扣
+  shoes:    "#0C1320",   // 鞋
+  skin:     "#F3C7A2",   // 皮肤
+  hair:     "#3A2A1C",   // 鬓角
+  eye:      "#1B2430"
+};
+
+const UI = {
+  start: L("开始","START"), readBtn: L("我只想看简历","Just read the CV"),
+  read3: L("看完整简历","Read full CV"), again: L("再看一次","Watch again"),
+  back: L("回到游戏","Back"), print: L("打印 / 存 PDF","Print / PDF"), mailBtn: L("发邮件给我","Email me"),
+  keys: L('<span class="kbd">← →</span> 走动 · <span class="kbd">空格</span> 跳 · <span class="kbd">L</span> 中/EN<br>默认 <b>自动演示</b>：走到路边看板前会自己停下来给你读',
+          '<span class="kbd">← →</span> walk · <span class="kbd">Space</span> jump · <span class="kbd">L</span> 中/EN<br><b>Auto-demo</b>: it stops at each roadside board so you can read'),
+  stage: L("当前","NOW"), coin: L("金币","Coins"), life: L("生命","Lives"),
+  winT: L("看完啦！","That's the whole thing!"),
+  winW: L("四块内容你已经全部走过一遍 —— 剩下的，想当面聊聊吗？",
+          "You've walked past all four. Shall we talk about the rest in person?"),
+  hurt: L("被撞了！","Ouch!"), lifeLeft: L("剩余生命","Lives left"),
+  respawn: L("回到路口","Back on the road"), respawnS: L("看过的内容不会丢","Nothing you read is lost"),
+  manual: L("已切换手动","Manual control"), manualS: L("再按 AUTO 交还给演示","Press AUTO to hand it back"),
+  autoOn: L("自动演示","Auto-demo"), autoS: L("坐着看就行","Sit back and watch"),
+  startHint: L("→ 一直往右走就行","→ Just keep walking right")
+};
+
+let lang = (navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+const t = (o) => (o && typeof o === "object" && ("zh" in o)) ? o[lang] : o;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>]/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[m]));
+
+/* ============================================================
+   四个世界（红白机横版跳跃的经典世界类型, 画风保持一致）
+   地上草原 → 地下砖洞 → 天空云台 → 城堡
+   ============================================================ */
+const WORLDS = [
+  { key:"over",  name:L("地上 · 草原","OVERWORLD"),
+    sky:["#5C94FC","#7FB4F0","#B9E0FA","#E8F6FE"],
+    hills:[["#A8D6A0",.30],["#7EC177",.42],["#5FAC63",.55]],
+    g:{ style:"grass", top:"#57B45C", lit:"#79CC72", edge:"#3F9448", body:"#C08B52", spot:"#AE7943", deep:"#3A2415" },
+    deco:"over" },
+  { key:"under", name:L("地下 · 砖洞","UNDERGROUND"),
+    sky:["#0B0B4A","#111164","#161680","#1C1C96"],
+    hills:[["#1B1B78",.30],["#22228C",.42],["#2A2AA0",.55]],
+    g:{ style:"brick", top:"#3C7DE0", lit:"#5C9BF0", edge:"#2A5CB0", body:"#2F6ACB", spot:"#2452A6", deep:"#0A0A38" },
+    deco:"under" },
+  { key:"sky",   name:L("天空 · 云台","SKY WORLD"),
+    sky:["#77C4FF","#9BD8FF","#C6EBFF","#EAF8FF"],
+    hills:[["#BFE6FF",.30],["#9FD6FA",.42],["#7FC2F0",.55]],
+    g:{ style:"cloud", top:"#FFFFFF", lit:"#FFFFFF", edge:"#CFE9FA", body:"#EAF6FF", spot:"#D6ECFB", deep:"#9CC9E8" },
+    deco:"sky" },
+  { key:"castle",name:L("城堡 · 终点","CASTLE"),
+    sky:["#2B0F14","#48181C","#63242A","#7A3038"],
+    hills:[["#5A2226",.30],["#6B2A30",.42],["#7C333A",.55]],
+    g:{ style:"stone", top:"#9C9CA8", lit:"#B8B8C4", edge:"#70707C", body:"#84848F", spot:"#6C6C78", deep:"#241016" },
+    deco:"castle" }
+];
+const WORLD_OF = [0, 1, 1, 1, 2, 3];      // 六块看板各属哪个世界
+const SCENE_SPAN = 520, SCENE_FADE = 380;
+
+const hex2rgb = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+function mix(a,b,k){
+  const A=hex2rgb(a), B=hex2rgb(b);
+  return "rgb("+Math.round(A[0]+(B[0]-A[0])*k)+","+Math.round(A[1]+(B[1]-A[1])*k)+","+Math.round(A[2]+(B[2]-A[2])*k)+")";
+}
+let SC = { a:WORLDS[0], b:WORLDS[0], k:0, sky:WORLDS[0].sky.slice(), g:WORLDS[0].g, hills:WORLDS[0].hills };
+let gates = [];                            // 世界入口地标
+function updateScene(){
+  const x = camX + LW*0.42;
+  let bi = 0;
+  boards.forEach((b,n) => { if(x >= b.x - SCENE_SPAN) bi = n; });
+  const wi = WORLD_OF[bi];
+  let edge = Infinity, wj = wi;
+  for(let n=bi+1;n<boards.length;n++){
+    if(WORLD_OF[n] !== wi){ edge = boards[n].x - SCENE_SPAN; wj = WORLD_OF[n]; break; }
+  }
+  let k = 0;
+  if(x > edge - SCENE_FADE) k = Math.max(0, Math.min(1, (x-(edge-SCENE_FADE))/SCENE_FADE));
+  else wj = wi;
+  const A = WORLDS[wi], B = WORLDS[wj];
+  SC.a = A; SC.b = B; SC.k = k;
+  SC.sky = A.sky.map((c,n) => mix(c, B.sky[n], k));
+  SC.hills = A.hills.map((h,n) => [mix(h[0], B.hills[n][0], k), h[1]]);
+  SC.g = { style: k > .5 ? B.g.style : A.g.style,
+    top:mix(A.g.top,B.g.top,k), lit:mix(A.g.lit,B.g.lit,k), edge:mix(A.g.edge,B.g.edge,k),
+    body:mix(A.g.body,B.g.body,k), spot:mix(A.g.spot,B.g.spot,k), deep:mix(A.g.deep,B.g.deep,k) };
+}
+
+/* ============================================================
+   物理常量
+   ============================================================ */
+const TS = 36, ROWS = 15, GROW = 12, WORLD_H = ROWS * TS;
+const GRAV = 0.72, MAXFALL = 15.5;
+const ACC = 0.62, FRIC = 0.80, MAXV = 4.7, MAXV_RUN = 6.2;
+const JUMP = -12.9, JCUT = 0.45, COYOTE = 7, JBUF = 7;
+const T = { EMPTY:0, GROUND:1, BRICK:2, HARD:5, PIPE:6 };
+const SOLID = new Set([T.GROUND, T.BRICK, T.HARD, T.PIPE]);
+
+const cols = [];
+const colOf = (c) => (cols[c] || (cols[c] = new Uint8Array(ROWS)));
+const setT = (c, r, v) => { if(c>=0 && r>=0 && r<ROWS) colOf(c)[r] = v; };
+const getT = (c, r) => (r<0 || r>=ROWS) ? T.EMPTY : (cols[c] ? cols[c][r] : T.EMPTY);
+const isSolid = (c, r) => SOLID.has(getT(c, r));
+
+/* ============================================================
+   关卡：六块路边看板 + 之间的路
+   ============================================================ */
+let boards = [], coins = [], enemies = [], parts = [], levelW = 0, castleX = 0;
+const BOARD_BOTTOM_Y = 352;            // 看板底边(世界坐标), 地面在 432, 中间留腿
+
+function boardList(){
+  return [
+    { key:"intro", data: CV.intro },
+    { key:"job0",  data: CV.jobs[0] },
+    { key:"job1",  data: CV.jobs[1] },
+    { key:"job2",  data: CV.jobs[2] },
+    { key:"skill", data: CV.skills },
+    { key:"contact", data: CV.contact }
+  ];
+}
+
+function buildLevel(){
+  cols.length = 0; coins = []; enemies = []; parts = [];
+  boards = boardList().map((b, i) => ({ ...b, x: 560 + i*1180, read:false, el:null, idx:i }));
+  castleX = boards[boards.length-1].x + 1000;
+  levelW = castleX + 420;
+
+  const maxc = Math.ceil(levelW/TS) + 4;
+  for(let c=0;c<maxc;c++) for(let r=GROW;r<ROWS;r++) setT(c, r, T.GROUND);
+
+  // 路上的点缀：坑 / 水管 / 砖台 / 金币 / 小怪 —— 一律放在两块看板中间, 不挡阅读
+  boards.forEach((b, i) => {
+    if(i === boards.length-1) return;
+    const mid = b.x + 620;
+    const mc = Math.floor(mid/TS);
+    if(i % 3 === 0){                                  // 坑
+      for(let k=0;k<2;k++) for(let r=GROW;r<ROWS;r++) setT(mc+k, r, T.EMPTY);
+      coins.push(coin(mc, 11));
+    } else if(i % 3 === 1){                           // 水管
+      setT(mc, GROW-1, T.PIPE); setT(mc+1, GROW-1, T.PIPE);
+      setT(mc, GROW-2, T.PIPE); setT(mc+1, GROW-2, T.PIPE);
+      enemies.push(mkEnemy((mc+5)*TS, GROW*TS));
+    } else {                                          // 砖台 + 金币
+      setT(mc, 9, T.BRICK); setT(mc+1, 9, T.BRICK);
+      coins.push(coin(mc, 8), coin(mc+1, 8));
+      enemies.push(mkEnemy((mc+4)*TS, GROW*TS));
+    }
+    for(let k=0;k<3;k++) coins.push(coin(mc+7+k, 11 - (k===1?1:0)));
+  });
+
+  // 看板正下方 120px 内不留怪(顶到人就打断阅读)
+  enemies = enemies.filter(e => boards.every(b => Math.abs(b.x + 120 - e.x) > 150));
+}
+const coin = (cc, rr) => ({ x: cc*TS + TS/2, y: rr*TS + TS/2, got:false, t:(cc%7)*0.9 });
+const mkEnemy = (x, gy) => ({ x, y: gy-26, w:28, h:26, vx:-1.15, dead:0, alive:true });
+
+/* ============================================================
+   看板 DOM
+   ============================================================ */
+function boardHTML(b){
+  const d = b.data, tone = d.tone || "";
+  let h = '<div class="bd-h"><div class="bd-i '+tone+'">'+d.icon+'</div><div style="min-width:0">'+
+          '<div class="bd-eye">'+esc(t(d.eye))+'</div><div class="bd-t">'+esc(t(d.title))+'</div></div>'+
+          (d.date ? '<div class="bd-d">'+esc(t(d.date))+'</div>' : '')+'</div><div class="bd-b">';
+  if(d.lines) d.lines.forEach(l => { h += '<div class="bd-l">'+esc(t(l))+'</div>'; });
+  if(d.rows){
+    d.rows.forEach(r => { h += '<div class="sk-row"><div class="sk-k">'+esc(t(r.k))+'</div><div class="sk-v">'+esc(t(r.v))+'</div></div>'; });
+    if(d.edu) h += '<div class="bd-l" style="margin-top:4px">'+esc(t(d.edu))+'</div>';
+  }
+  if(d.works){
+    h += '<div class="bd-w"><div class="bd-wt">'+esc(t(d.worksTitle))+'</div><div class="bd-chips">'+
+         d.works.map(w => '<span class="bd-chip">'+esc(t(w.n))+'<small>'+esc(t(w.d))+'</small></span>').join('')+
+         '</div></div>';
+  }
+  if(b.key === "contact"){
+    h += '<div class="bd-ct">'+CV.contacts.map(c => '<span>'+esc(t(c))+'</span>').join('')+'</div>'+
+         '<div class="bd-l">'+esc(t(d.line))+'</div>'+
+         '<a class="pxbtn g" style="margin-top:12px;font-size:13px;padding:9px 16px" href="mailto:'+CV.mail+'">✉ '+esc(t(UI.mailBtn))+'</a>';
+  }
+  h += '<div class="bd-prog"><i></i></div></div>';
+  return h;
+}
+function mountBoards(){
+  const wrap = $("boards"); wrap.innerHTML = "";
+  boards.forEach(b => {
+    const el = document.createElement("div");
+    el.className = "bd"; el.innerHTML = boardHTML(b);
+    wrap.appendChild(el); b.el = el; b.prog = el.querySelector(".bd-prog i");
+  });
+}
+function layoutBoards(){
+  const h = window.innerHeight;
+  boards.forEach(b => {
+    const sx = (b.x - camX) * zoom;
+    if(sx < -700 || sx > window.innerWidth + 200){ b.el.style.display = "none"; return; }
+    b.el.style.display = "block";
+    b.el.style.left = sx + "px";
+    // 竖直位置: 正常吊在世界坐标 BOARD_BOTTOM_Y 上; 但小屏(手机/矮窗口)看板会顶出画面, 所以按实测高度夹紧
+    const groundPx = (WORLD_H - GROW*TS) * zoom;          // 地面距屏幕底
+    let bottom = (WORLD_H - BOARD_BOTTOM_Y) * zoom;
+    const maxBottom = h - b.el.offsetHeight - 10;
+    if(bottom > maxBottom) bottom = Math.max(groundPx + 8, maxBottom);
+    b.el.style.bottom = bottom + "px";
+    b.el.style.setProperty("--leg", Math.max(0, bottom - groundPx) + "px");
+    b.el.classList.toggle("in", P.x + 260 > b.x);
+    if(b.prog) b.prog.style.width = (b.read ? 100 : Math.max(0, Math.min(100, (P.x + 260 - b.x)/6))) + "%";
+  });
+}
+
+/* ============================================================
+   音效
+   ============================================================ */
+let AC = null, muted = false, bgmTimer = null, bgmStep = 0;
+function ac(){
+  if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if(AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(f,d,type,vol,to){
+  if(muted) return;
+  try{
+    const a=ac(), o=a.createOscillator(), g=a.createGain();
+    o.type=type||"square"; o.frequency.setValueAtTime(f,a.currentTime);
+    if(to) o.frequency.exponentialRampToValueAtTime(to,a.currentTime+d);
+    g.gain.setValueAtTime(vol||.05,a.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0008,a.currentTime+d);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+d+.02);
+  }catch(e){}
+}
+const seq = ns => ns.forEach(n => setTimeout(() => tone(n[0], n[2]||.1, "square", .05), n[1]));
+const SFX = {
+  jump: () => tone(300,.13,"square",.042,620),
+  coin: () => { tone(988,.055,"square",.045); setTimeout(()=>tone(1319,.13,"square",.045),55); },
+  board:() => seq([[523,0,.08],[784,80,.08],[1047,160,.18]]),
+  stomp:() => tone(420,.1,"square",.05,120),
+  hurt: () => seq([[392,0,.1],[311,90,.1],[233,180,.22]]),
+  win:  () => seq([[523,0,.12],[523,140,.12],[523,280,.12],[523,420,.2],[415,560,.2],[466,700,.2],[523,840,.16],[466,1000,.16],[523,1140,.5]]),
+  die:  () => seq([[494,0,.12],[392,120,.12],[330,240,.12],[262,360,.4]])
+};
+const MELODY=[523,0,659,784, 880,784,659,0, 587,0,698,880, 784,698,587,0,
+              523,0,659,784, 1047,988,880,784, 698,784,880,988, 1047,0,0,0];
+const BASS=[131,0,131,0, 175,0,175,0, 147,0,147,0, 196,0,196,0,
+            131,0,131,0, 175,0,175,0, 165,0,165,0, 196,0,0,0];
+function bgmOn(){
+  if(bgmTimer || muted) return;
+  bgmTimer = setInterval(() => {
+    const m=MELODY[bgmStep%MELODY.length], b=BASS[bgmStep%BASS.length];
+    if(m) tone(m,.12,"square",.018);
+    if(b) tone(b,.16,"triangle",.03);
+    bgmStep++;
+  }, 148);
+}
+function bgmOff(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
+
+/* ============================================================
+   状态
+   ============================================================ */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let LW = 960, LH = WORLD_H, zoom = 1;
+const P = { x:2*TS, y:(GROW-1)*TS-34, w:26, h:34, vx:0, vy:0, dir:1,
+            onGround:false, coyote:0, jbuf:0, frame:0, anim:0, inv:0, deadT:0 };
+const AUTO = { on:true, hold:0, dwell:0 };
+let camX = 0, camLead = 0, keys = {}, state = "start";
+let coinCnt = 0, lives = 3, checkpointX = 2*TS, tickN = 0;
+
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  const w = window.innerWidth, h = window.innerHeight;
+  zoom = Math.max(.62, Math.min(1.9, h/WORLD_H));
+  LW = w/zoom; LH = h/zoom;
+  cv.width = Math.floor(w*dpr); cv.height = Math.floor(h*dpr);
+  cv.style.width = w+"px"; cv.style.height = h+"px";
+  ctx.setTransform(dpr*zoom,0,0,dpr*zoom,0,0);
+}
+window.addEventListener("resize", resize);
+
+/* ============================================================
+   碰撞
+   ============================================================ */
+function hits(x,y,w,h){
+  const c0=Math.floor(x/TS), c1=Math.floor((x+w-1)/TS);
+  const r0=Math.floor(y/TS), r1=Math.floor((y+h-1)/TS);
+  for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++) if(isSolid(c,r)) return true;
+  return false;
+}
+function movePlayer(){
+  P.x += P.vx;
+  if(P.x < 0){ P.x = 0; P.vx = 0; }
+  if(hits(P.x,P.y,P.w,P.h)){ const s=P.vx>0?-1:1; while(hits(P.x,P.y,P.w,P.h)) P.x+=s; P.vx=0; }
+  P.y += P.vy;
+  if(hits(P.x,P.y,P.w,P.h)){
+    if(P.vy>0){ while(hits(P.x,P.y,P.w,P.h)) P.y--; P.onGround=true; P.coyote=COYOTE; }
+    else { while(hits(P.x,P.y,P.w,P.h)) P.y++; }
+    P.vy = 0;
+  }
+}
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++) parts.push({ x, y, vx:(Math.random()-.5)*4.4, vy:-Math.random()*4.6-1.2,
+    life:26+Math.random()*16, color, s:2+Math.random()*3 });
+}
+
+/* ============================================================
+   自动演示：走 → 到看板前停下来给人读 → 继续走
+   ============================================================ */
+function readMs(b){
+  const d = b.data;
+  let n = t(d.title).length;
+  (d.lines||[]).forEach(l => n += t(l).length);
+  (d.rows||[]).forEach(r => n += t(r.v).length);
+  (d.works||[]).forEach(w => n += t(w.n).length + t(w.d).length);
+  const perChar = lang === "zh" ? 3.1 : 1.45;      // 中文 5 字/秒, 英文约 20 字符/秒
+  return Math.max(200, Math.min(560, 120 + n*perChar));
+}
+function autoPilot(){
+  if(AUTO.dwell > 0){                              // 停下来读
+    AUTO.dwell--; keys.right = keys.left = keys.run = false; keys.jump = false;
+    return;
+  }
+  const nx = boards.find(b => !b.read);
+  if(nx){
+    const stop = nx.x + 150;                       // 站在看板中间偏左的位置
+    const dx = stop - (P.x + P.w/2);
+    keys.right = dx > 6; keys.left = dx < -6;
+    keys.run = dx > 320;
+    if(Math.abs(dx) <= 12){ nx.read = true; AUTO.dwell = readMs(nx); SFX.board(); updateSteps(); return; }
+  } else { keys.right = true; keys.left = false; keys.run = true; }
+
+  const pcx = P.x + P.w/2, pcol = Math.floor(pcx/TS);
+  const dir = keys.left ? -1 : 1;
+  let want = false;
+  // 坑判定从「前脚掌」往前扫, 不能只看中心点前方第 N 格 ——
+  // 实测两种死法: ①为躲怪先跳一次, 落点正好在坑里 ②落在坑沿上时坑已在身下, 按格数判永远触发不到。
+  const frontX = dir > 0 ? P.x + P.w : P.x;
+  let pitDist = Infinity;
+  for(let d = 3; d <= 300; d += 12){
+    if(getT(Math.floor((frontX + dir*d)/TS), GROW) === T.EMPTY){ pitDist = d; break; }
+  }
+  if(pitDist < 240) keys.run = false;                            // 坑附近不冲刺, 留反应距离
+  if(pitDist <= Math.max(74, Math.abs(P.vx) * 17)) want = true;   // 到起跳点
+
+  if(isSolid(dir>0?pcol+1:pcol-1, GROW-1)) want = true;          // 水管 / 台阶
+  for(const e of enemies){
+    if(!e.alive || e.dead) continue;
+    if(pitDist < 240) continue;                                  // 坑附近这一跳留给坑
+    const dx = e.x - P.x;
+    if(Math.abs(dx) < 64 && Math.abs(e.y - P.y) < 42) want = true;
+    else if(dx*dir > 34 && dx*dir < 58) want = true;
+  }
+  if(want && P.onGround){ AUTO.hold = 14; P.jbuf = JBUF; }
+  keys.jump = AUTO.hold > 0;
+  if(AUTO.hold > 0) AUTO.hold--;
+}
+function setAuto(on, quiet){
+  AUTO.on = on; AUTO.dwell = 0;
+  $("btnAuto").classList.toggle("on", on);
+  $("btnAuto").textContent = on ? "▶ AUTO" : "✋ " + (lang==="zh" ? "手动" : "MANUAL");
+  if(!on){ keys.right = keys.left = keys.jump = keys.run = false; AUTO.hold = 0; }
+  if(!quiet) banner(on ? t(UI.autoOn) : t(UI.manual), on ? t(UI.autoS) : t(UI.manualS));
+}
+
+/* ============================================================
+   横幅 / HUD
+   ============================================================ */
+let bnEl = null, bnT = null;
+function banner(a, b){
+  if(!bnEl){
+    bnEl = document.createElement("div");
+    bnEl.style.cssText = "position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:35;"+
+      "pointer-events:none;text-align:center;opacity:0;transition:opacity .25s";
+    document.body.appendChild(bnEl);
+  }
+  bnEl.innerHTML = '<div style="font-size:clamp(22px,4.6vw,36px);font-weight:900;color:#fff;letter-spacing:.05em;'+
+    'text-shadow:3px 0 0 #1B2430,-3px 0 0 #1B2430,0 3px 0 #1B2430,0 -3px 0 #1B2430,0 8px 0 rgba(12,22,40,.28)">'+esc(a)+'</div>'+
+    (b ? '<div style="margin-top:8px;font-size:12px;font-weight:900;color:#FFCE45;letter-spacing:.14em;text-shadow:2px 2px 0 #1B2430">'+esc(b)+'</div>' : '');
+  bnEl.style.opacity = 1;
+  clearTimeout(bnT); bnT = setTimeout(() => bnEl.style.opacity = 0, 1500);
+}
+const STAGE_KEYS = [L("自我介绍","ABOUT"), L("工作经历","EXPERIENCE"), L("专业技能","SKILLS"), L("联系方式","CONTACT")];
+const stageOf = (i) => i === 0 ? 0 : (i <= 3 ? 1 : (i === 4 ? 2 : 3));
+function updateSteps(){
+  const cur = currentStage();
+  $("steps").innerHTML = STAGE_KEYS.map((k, i) =>
+    '<div class="step '+(i < cur ? "done" : (i === cur ? "on" : ""))+'">'+esc(t(k))+'</div>').join('');
+  $("hStage").textContent = t(STAGE_KEYS[cur]);
+}
+function currentStage(){
+  let last = 0;
+  boards.forEach((b, i) => { if(P.x + 260 > b.x) last = stageOf(i); });
+  return last;
+}
+function updateHUD(){
+  $("hCoin").textContent = coinCnt; $("hLife").textContent = lives;
+  updateSteps();
+}
+
+/* ============================================================
+   绘制
+   ============================================================ */
+function drawSky(){
+  const g = ctx.createLinearGradient(0,0,0,LH);
+  g.addColorStop(0,SC.sky[0]); g.addColorStop(.42,SC.sky[1]);
+  g.addColorStop(.72,SC.sky[2]); g.addColorStop(1,SC.sky[3]);
+  ctx.fillStyle = g; ctx.fillRect(0,0,LW,LH);
+  if(SC.k < 1){ ctx.globalAlpha = 1-SC.k; deco(SC.a.deco); ctx.globalAlpha = 1; }
+  if(SC.k > 0){ ctx.globalAlpha = SC.k;   deco(SC.b.deco); ctx.globalAlpha = 1; }
+  SC.hills.forEach(([col,p],n) => {
+    const w=[520,420,330][n], hw=[236,206,172][n], hh=[150,124,96][n];
+    const o=-(camX*p)%w; ctx.fillStyle=col;
+    for(let i=-1;i<Math.ceil(LW/w)+2;i++) hill(i*w+o, WORLD_H-108, hw, hh);
+  });
+}
+function cloud(x,y,s){
+  ctx.beginPath(); ctx.arc(x,y,19*s,0,7); ctx.arc(x+22*s,y-12*s,26*s,0,7);
+  ctx.arc(x+50*s,y,20*s,0,7); ctx.rect(x,y-2,50*s,22*s); ctx.fill();
+}
+function hill(x,by,w,h){ ctx.beginPath(); ctx.moveTo(x-w/2,by); ctx.quadraticCurveTo(x,by-h*1.55,x+w/2,by); ctx.fill(); }
+
+// 每个世界的背景陈设 —— 一律用同一套卡通家具: 云 / 砖 / 火把, 不掺写实建筑
+function deco(kind){
+  if(kind === "over"){
+    ctx.fillStyle="rgba(255,236,170,.30)"; ctx.beginPath(); ctx.arc(LW-96,84,58,0,7); ctx.fill();
+    ctx.fillStyle="#FFE79A"; ctx.beginPath(); ctx.arc(LW-96,84,33,0,7); ctx.fill();
+    const cw=300, off=(-(camX*.16)-tickN*.07)%cw;
+    for(let i=-1;i<Math.ceil(LW/cw)+2;i++){
+      const bx=i*cw+off, by=44+((i*53)%64);
+      ctx.fillStyle="rgba(255,255,255,.6)"; cloud(bx+8,by+7,1.05+(i%2)*.3);
+      ctx.fillStyle="#fff"; cloud(bx,by,1+(i%2)*.3);
+    }
+    ctx.strokeStyle="rgba(30,50,76,.32)"; ctx.lineWidth=2;
+    for(let i=0;i<3;i++){
+      const bx=((i*420-camX*.1-tickN*.35)%(LW+200)+LW+200)%(LW+200)-100;
+      const by=96+i*26+Math.sin(tickN/44+i)*5;
+      ctx.beginPath(); ctx.moveTo(bx-7,by); ctx.quadraticCurveTo(bx-3,by-4,bx,by);
+      ctx.quadraticCurveTo(bx+3,by-4,bx+7,by); ctx.stroke();
+    }
+    return;
+  }
+  if(kind === "under"){                       // 地下: 头顶一整排砖 + 背景砖纹
+    const bw=36, off=-(camX*.5)%bw;
+    ctx.fillStyle="rgba(255,255,255,.05)";
+    for(let i=-1;i<Math.ceil(LW/bw)+2;i++)
+      for(let r=0;r<Math.ceil((WORLD_H-108)/bw);r++)
+        ctx.fillRect(i*bw+off+((r%2)*18), r*bw+8, bw-4, bw-6);
+    const co=-(camX)%TS;                      // 天花板(装饰, 不参与碰撞)
+    for(let i=-1;i<Math.ceil(LW/TS)+2;i++){
+      const x=i*TS+co;
+      for(let r=0;r<2;r++){
+        const y=r*TS;
+        ctx.fillStyle="#C0562E"; ctx.fillRect(x,y,TS,TS);
+        ctx.fillStyle="#8C3618";
+        for(let k2=0;k2<3;k2++) ctx.fillRect(x,y+k2*12+11,TS,2);
+        ctx.fillRect(x+17,y,2,11); ctx.fillRect(x+8,y+13,2,10);
+        ctx.fillStyle="rgba(255,255,255,.22)"; ctx.fillRect(x,y,TS,3);
+      }
+      ctx.fillStyle="rgba(0,0,0,.35)"; ctx.fillRect(x,2*TS,TS,7);
+    }
+    return;
+  }
+  if(kind === "sky"){                          // 天空: 大朵云 + 远山剪影 + 漂浮小云
+    ctx.fillStyle="rgba(255,255,255,.55)";
+    for(let i=0;i<7;i++){
+      const bx=((i*330-camX*.12-tickN*.1)%(LW+520)+LW+520)%(LW+520)-260;
+      cloud(bx, 70+((i*67)%120), 1.6+(i%3)*.5);
+    }
+    ctx.fillStyle="rgba(150,200,235,.55)";
+    for(let i=-1;i<Math.ceil(LW/460)+2;i++) hill(i*460-(camX*.28)%460, WORLD_H-150, 260, 130);
+    ctx.fillStyle="rgba(255,255,255,.9)";
+    for(let i=0;i<10;i++){
+      const bx=((i*220-camX*.62)%(LW+340)+LW+340)%(LW+340)-170;
+      cloud(bx, WORLD_H-200+((i*53)%70)+Math.sin(tickN/50+i)*5, .55);
+    }
+    return;
+  }
+  if(kind === "castle"){                       // 城堡: 城墙砖 + 铁栅窗 + 火把
+    const bw=44, off=-(camX*.35)%bw;
+    for(let i=-1;i<Math.ceil(LW/bw)+2;i++)
+      for(let r=0;r<Math.ceil(WORLD_H/26);r++){
+        ctx.fillStyle = ((i+r)%2) ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.10)";
+        ctx.fillRect(i*bw+off+((r%2)*22), r*26, bw-5, 22);
+      }
+    for(let i=0;i<5;i++){                      // 铁栅窗
+      const bx=((i*420-camX*.35)%(LW+640)+LW+640)%(LW+640)-320;
+      const by=120+((i*57)%90);
+      ctx.fillStyle="rgba(10,6,10,.55)"; ctx.fillRect(bx,by,54,72);
+      ctx.fillStyle="rgba(255,220,150,.16)"; ctx.fillRect(bx+5,by+5,44,62);
+      ctx.fillStyle="rgba(10,6,10,.75)";
+      for(let k2=0;k2<4;k2++) ctx.fillRect(bx+6+k2*12,by+5,4,62);
+    }
+    for(let i=0;i<8;i++){                      // 火把
+      const bx=((i*260-camX*.55)%(LW+400)+LW+400)%(LW+400)-200;
+      const by=WORLD_H-230;
+      const fl=(Math.sin(tickN/7+i)+1)/2;
+      ctx.fillStyle="rgba(255,170,60,"+(.10+fl*.14)+")";
+      ctx.beginPath(); ctx.arc(bx+5, by+6, 46+fl*10, 0, 7); ctx.fill();
+      ctx.fillStyle="#5A3A1C"; ctx.fillRect(bx,by+14,10,30);
+      ctx.fillStyle="#FF9E2C"; ctx.beginPath();
+      ctx.moveTo(bx+5,by-12-fl*7); ctx.lineTo(bx+13,by+14); ctx.lineTo(bx-3,by+14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#FFE066"; ctx.beginPath();
+      ctx.moveTo(bx+5,by-1-fl*5); ctx.lineTo(bx+9,by+14); ctx.lineTo(bx+1,by+14); ctx.closePath(); ctx.fill();
+    }
+    return;
+  }
+}
+
+function drawTiles(){
+  const c0=Math.max(0,Math.floor(camX/TS)-1), c1=Math.floor((camX+LW)/TS)+1;
+  for(let c=c0;c<=c1;c++){
+    const col=cols[c]; if(!col) continue;
+    for(let r=0;r<ROWS;r++){ const v=col[r]; if(v) tile(v, c*TS-camX, r*TS, c, r); }
+  }
+}
+function tile(v,x,y,c,r){
+  const O="rgba(20,30,48,.30)";
+  if(v===T.GROUND){
+    const top=!isSolid(c,r-1);
+    const st2 = SC.g.style;
+    ctx.fillStyle=SC.g.body; ctx.fillRect(x,y,TS,TS);
+    if(st2 === "brick" || st2 === "stone"){          // 地下=砖 / 城堡=石
+      ctx.fillStyle=SC.g.spot;
+      for(let k2=0;k2<3;k2++) ctx.fillRect(x,y+k2*12+11,TS,2);
+      ctx.fillRect(x+17,y,2,11); ctx.fillRect(x+8,y+13,2,10); ctx.fillRect(x+26,y+25,2,11);
+      ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fillRect(x,y,TS,3);
+      if(top){ ctx.fillStyle=SC.g.lit; ctx.fillRect(x,y,TS,4); }
+    } else if(st2 === "cloud"){                       // 天空=云台
+      ctx.fillStyle=SC.g.spot;
+      ctx.fillRect(x,y+10,TS,TS-10);
+      if(top){
+        ctx.fillStyle=SC.g.top;
+        ctx.beginPath(); ctx.arc(x+9,y+9,10,0,7); ctx.arc(x+26,y+7,12,0,7);
+        ctx.rect(x,y+8,TS,14); ctx.fill();
+        ctx.fillStyle=SC.g.edge; ctx.fillRect(x,y+21,TS,3);
+      }
+    } else {                                          // 地上=草+土
+      ctx.fillStyle=SC.g.spot;
+      ctx.fillRect(x+4,y+8,11,6); ctx.fillRect(x+21,y+21,11,6); ctx.fillRect(x+2,y+26,9,5);
+      if(top){
+        ctx.fillStyle=SC.g.top; ctx.fillRect(x,y,TS,12);
+        ctx.fillStyle=SC.g.lit; ctx.fillRect(x,y,TS,5);
+        ctx.fillStyle=SC.g.edge; ctx.fillRect(x,y+12,TS,3);
+        ctx.fillStyle=SC.g.lit; for(let i=0;i<3;i++) ctx.fillRect(x+5+i*11,y-3,3,4);
+      }
+    }
+    // 云台上用深色描边会变成"方格纸", 单独给一档浅描边
+    ctx.fillStyle = st2 === "cloud" ? "rgba(150,200,230,.22)" : O;
+    ctx.fillRect(x+TS-2,y,2,TS); ctx.fillRect(x,y+TS-2,TS,2);
+  }
+  else if(v===T.BRICK){
+    ctx.fillStyle="#C0562E"; ctx.fillRect(x,y,TS,TS);
+    ctx.fillStyle="#8C3618";
+    for(let i=0;i<3;i++) ctx.fillRect(x,y+i*12+11,TS,2);
+    ctx.fillRect(x+17,y,2,11); ctx.fillRect(x+8,y+13,2,10); ctx.fillRect(x+26,y+25,2,11);
+    ctx.fillStyle="rgba(255,255,255,.26)"; ctx.fillRect(x,y,TS,3);
+    ctx.strokeStyle=O; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,TS-2,TS-2);
+  }
+  else if(v===T.PIPE){
+    const top=getT(c,r-1)!==T.PIPE;
+    ctx.fillStyle="#2E9E52"; ctx.fillRect(x,y,TS,TS);
+    ctx.fillStyle="#5FC978"; ctx.fillRect(x+4,y,8,TS);
+    ctx.fillStyle="#1B6435"; ctx.fillRect(x+TS-8,y,8,TS);
+    if(top){
+      ctx.fillStyle="#2E9E52"; ctx.fillRect(x-4,y,TS+8,13);
+      ctx.fillStyle="#5FC978"; ctx.fillRect(x-2,y+2,9,9);
+      ctx.fillStyle="#1B6435"; ctx.fillRect(x-4,y+13,TS+8,3);
+    }
+  }
+}
+function drawCoins(){
+  coins.forEach(co => {
+    if(co.got) return;
+    const x=co.x-camX; if(x<-30||x>LW+30) return;
+    co.t += .17;
+    const w=Math.abs(Math.cos(co.t))*10+3;
+    ctx.fillStyle="rgba(20,30,48,.16)";
+    ctx.beginPath(); ctx.ellipse(x+2,co.y+2,w,12,0,0,7); ctx.fill();
+    ctx.fillStyle="#FFCE45";
+    ctx.beginPath(); ctx.ellipse(x,co.y,w,12,0,0,7); ctx.fill();
+    ctx.fillStyle="#D69A18";
+    ctx.beginPath(); ctx.ellipse(x,co.y,w*.42,6,0,0,7); ctx.fill();
+  });
+}
+function drawParts(){
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=.21; p.life--;
+    if(p.life<=0){ parts.splice(i,1); continue; }
+    const x=p.x-camX; if(x<-20||x>LW+20) continue;
+    ctx.globalAlpha=Math.min(1,p.life/16); ctx.fillStyle=p.color;
+    ctx.fillRect(x,p.y,p.s,p.s); ctx.globalAlpha=1;
+  }
+}
+function drawEnemy(e){
+  const x=e.x-camX; if(x<-60||x>LW+60) return;
+  if(e.dead){ ctx.fillStyle="#6B4A2A"; ctx.fillRect(x,e.y+e.h-8,e.w,8); return; }
+  ctx.fillStyle="rgba(20,30,48,.16)";
+  ctx.beginPath(); ctx.ellipse(x+e.w/2,e.y+e.h+2,15,4,0,0,7); ctx.fill();
+  ctx.fillStyle="#7A4A24"; ctx.fillRect(x+2,e.y+6,e.w-4,e.h-6);
+  ctx.fillStyle="#5A3416"; ctx.fillRect(x,e.y+e.h-6,9,6); ctx.fillRect(x+e.w-9,e.y+e.h-6,9,6);
+  ctx.fillStyle="#9C6432"; ctx.fillRect(x+4,e.y,e.w-8,9);
+  ctx.fillStyle="#fff"; ctx.fillRect(x+6,e.y+10,6,7); ctx.fillRect(x+e.w-12,e.y+10,6,7);
+  ctx.fillStyle="#1B2430";
+  ctx.fillRect(x+7+(e.vx<0?0:2),e.y+12,3,4); ctx.fillRect(x+e.w-11+(e.vx<0?0:2),e.y+12,3,4);
+  ctx.fillStyle="#3A2110"; ctx.fillRect(x+5,e.y+8,8,2); ctx.fillRect(x+e.w-13,e.y+8,8,2);
+}
+function worldEdges(){                       // [x, 目标世界序号]
+  const out = [];
+  for(let n=1;n<boards.length;n++){
+    if(WORLD_OF[n] !== WORLD_OF[n-1]) out.push([boards[n].x - SCENE_SPAN, WORLD_OF[n], n]);
+  }
+  return out;
+}
+function drawGate(gx, wi){
+  const x = gx - camX; if(x < -300 || x > LW+300) return;
+  const by = GROW*TS;
+  if(wi === 1){                              // 下水管: 绿管 + 管口
+    const w=96, h=104;
+    ctx.fillStyle="#2E9E52"; ctx.fillRect(x-w/2, by-h, w, h);
+    ctx.fillStyle="#5FC978"; ctx.fillRect(x-w/2+9, by-h, 20, h);
+    ctx.fillStyle="#1B6435"; ctx.fillRect(x+w/2-18, by-h, 18, h);
+    ctx.fillStyle="#2E9E52"; ctx.fillRect(x-w/2-11, by-h-28, w+22, 28);
+    ctx.fillStyle="#5FC978"; ctx.fillRect(x-w/2-6, by-h-23, 22, 18);
+    ctx.fillStyle="#1B6435"; ctx.fillRect(x-w/2-11, by-h-6, w+22, 6);
+    ctx.fillStyle="rgba(0,0,0,.55)"; ctx.fillRect(x-w/2+12, by-h-24, w-24, 12);
+  } else if(wi === 2){                        // 上天空: 一串云朵台阶
+    ctx.fillStyle="#fff";
+    for(let i=0;i<5;i++) cloud(x-70+i*34, by-60-i*46, .8);
+    ctx.fillStyle="rgba(160,205,235,.55)";
+    for(let i=0;i<5;i++) ctx.fillRect(x-78+i*34, by-52-i*46, 62, 5);
+  } else {                                    // 进城堡: 拱门
+    const w=150, h=190;
+    ctx.fillStyle="#8C3618"; ctx.fillRect(x-w/2, by-h, w, h);
+    ctx.fillStyle="#C0562E";
+    for(let r=0;r<h;r+=18) ctx.fillRect(x-w/2, by-h+r, w, 3);
+    ctx.fillStyle="#1B0A0C";
+    ctx.beginPath(); ctx.moveTo(x-40,by); ctx.lineTo(x-40,by-88);
+    ctx.quadraticCurveTo(x,by-150,x+40,by-88); ctx.lineTo(x+40,by); ctx.fill();
+    for(let i=0;i<4;i++) ctx.fillRect(x-w/2+i*40, by-h-16, 26, 16);
+  }
+  const nm = t(WORLDS[wi].name).split(" · ")[0];
+  ctx.font="900 15px -apple-system,sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  const tw = ctx.measureText(nm).width + 26;
+  ctx.fillStyle="#FDFBF5"; ctx.fillRect(x-tw/2, by-236, tw, 27);
+  ctx.strokeStyle="#1B2430"; ctx.lineWidth=3; ctx.strokeRect(x-tw/2, by-236, tw, 27);
+  ctx.fillStyle="#1B2430"; ctx.fillText(nm, x, by-222);
+}
+function drawCastle(){
+  const x=castleX-camX; if(x<-320||x>LW+320) return;
+  const by=GROW*TS, w=196, h=168;
+  ctx.fillStyle="#C0562E"; ctx.fillRect(x,by-h,w,h);
+  ctx.fillStyle="#8C3618";
+  for(let r=0;r<h;r+=16) ctx.fillRect(x,by-h+r,w,2);
+  for(let i=0;i<5;i++) ctx.fillRect(x+i*41,by-h-16,25,16);
+  ctx.fillStyle="#C0562E"; ctx.fillRect(x+w/2-33,by-h-74,66,74);
+  ctx.fillStyle="#8C3618";
+  for(let i=0;i<3;i++) ctx.fillRect(x+w/2-33+i*25,by-h-90,17,16);
+  ctx.fillStyle="#1B2430";
+  ctx.beginPath(); ctx.moveTo(x+w/2-27,by); ctx.lineTo(x+w/2-27,by-44);
+  ctx.quadraticCurveTo(x+w/2,by-80,x+w/2+27,by-44); ctx.lineTo(x+w/2+27,by); ctx.fill();
+  ctx.fillRect(x+27,by-h+22,21,25); ctx.fillRect(x+w-48,by-h+22,21,25);
+  ctx.fillStyle="#7C5B33"; ctx.fillRect(x+w/2-2,by-h-152,4,64);
+  ctx.fillStyle="#2563EB";
+  ctx.beginPath(); ctx.moveTo(x+w/2+2,by-h-152); ctx.lineTo(x+w/2+54,by-h-140);
+  ctx.lineTo(x+w/2+2,by-h-128); ctx.fill();
+}
+function drawPlayer(){
+  const x=Math.round(P.x-camX), y=Math.round(P.y);
+  if(P.inv>0 && Math.floor(tickN/3)%2===0) return;
+  ctx.fillStyle="rgba(20,30,48,.18)";
+  ctx.beginPath(); ctx.ellipse(x+P.w/2,y+P.h+2,14,4,0,0,7); ctx.fill();
+  ctx.save(); ctx.translate(x,y);
+  if(P.dir<0){ ctx.translate(P.w,0); ctx.scale(-1,1); }
+  const air=!P.onGround, f=P.frame;
+  ctx.fillStyle=HERO.overalls;
+  if(air){ ctx.fillRect(3,24,9,10); ctx.fillRect(15,22,9,10); }
+  else if(Math.abs(P.vx)>.4){
+    if(f===0){ ctx.fillRect(2,25,10,9); ctx.fillRect(15,25,9,9); }
+    else { ctx.fillRect(5,25,9,9); ctx.fillRect(13,25,11,9); }
+  } else { ctx.fillRect(4,25,8,9); ctx.fillRect(15,25,8,9); }
+  ctx.fillStyle=HERO.shoes; ctx.fillRect(2,32,11,3); ctx.fillRect(14,32,11,3);
+  ctx.fillStyle=HERO.overalls; ctx.fillRect(4,17,19,10);
+  ctx.fillStyle=HERO.button; ctx.fillRect(7,19,3,3); ctx.fillRect(17,19,3,3);
+  ctx.fillStyle=HERO.shirt; ctx.fillRect(4,12,19,6); ctx.fillRect(1,13,4,9); ctx.fillRect(22,13,4,9);
+  ctx.fillStyle=HERO.skin; ctx.fillRect(0,air?8:21,5,5); ctx.fillRect(22,21,5,5);
+  ctx.fillStyle=HERO.skin; ctx.fillRect(5,3,17,10);
+  ctx.fillStyle=HERO.eye; ctx.fillRect(16,6,3,3);
+  ctx.fillStyle=HERO.hair; ctx.fillRect(5,8,4,4);
+  ctx.fillStyle=HERO.cap; ctx.fillRect(3,0,21,5); ctx.fillRect(14,3,13,3);
+  ctx.fillStyle=HERO.patch; ctx.fillRect(9,1,5,3);
+  ctx.restore();
+}
+
+/* ============================================================
+   主循环
+   ============================================================ */
+function update(){
+  tickN++;
+  if(state === "dead"){
+    P.deadT++; P.y += P.vy; P.vy = Math.min(P.vy+GRAV, MAXFALL);
+    if(P.deadT > 84) respawn();
+    return;
+  }
+  if(state !== "play") return;
+
+  if(AUTO.on) autoPilot();
+
+  const top = keys.run ? MAXV_RUN : MAXV;
+  if(keys.left && !keys.right){ P.vx -= ACC; P.dir = -1; }
+  else if(keys.right && !keys.left){ P.vx += ACC; P.dir = 1; }
+  else { P.vx *= FRIC; if(Math.abs(P.vx) < .08) P.vx = 0; }
+  P.vx = Math.max(-top, Math.min(top, P.vx));
+
+  if(P.jbuf > 0) P.jbuf--;
+  if(P.coyote > 0) P.coyote--;
+  if(P.jbuf > 0 && P.coyote > 0){ P.vy = JUMP; P.onGround = false; P.coyote = 0; P.jbuf = 0; SFX.jump(); }
+  if(!keys.jump && P.vy < JUMP*JCUT) P.vy = JUMP*JCUT;
+
+  P.vy = Math.min(P.vy+GRAV, MAXFALL);
+  P.onGround = false;
+  movePlayer();
+  if(P.inv > 0) P.inv--;
+
+  if(P.onGround && Math.abs(P.vx) > .4){
+    P.anim += Math.abs(P.vx);
+    if(P.anim > 9){ P.anim = 0; P.frame = 1-P.frame; }
+  } else P.frame = 0;
+
+  if(P.y > WORLD_H+60) return die(true);
+
+  // 穿过世界入口: 闪一下 + 报世界名
+  worldEdges().forEach(([gx, wi, bn]) => {
+    if(!WORLDS[wi].entered && P.x + P.w/2 > gx){
+      WORLDS[wi].entered = true;
+      const fl = $("flash");
+      fl.style.transition="none"; fl.style.opacity=.8;
+      void fl.offsetWidth;                    // 强制重排; 用 rAF 复位的话 rAF 被冻结时白闪会卡住
+      fl.style.transition="opacity .55s ease-out"; fl.style.opacity=0;
+      const nm = t(WORLDS[wi].name).split(" · ");
+      banner(nm[0], nm[1] || ""); SFX.board();
+    }
+  });
+
+  // 手动走过看板也算读过(进度条 / 步骤条要跟上)
+  boards.forEach(b => { if(!b.read && P.x + P.w/2 > b.x + 150){ b.read = true; SFX.board(); updateSteps(); } });
+
+  coins.forEach(co => {
+    if(co.got) return;
+    if(Math.abs(co.x-(P.x+P.w/2)) < 23 && Math.abs(co.y-(P.y+P.h/2)) < 30){
+      co.got = true; coinCnt++; SFX.coin(); burst(co.x, co.y, "#FFCE45", 5); updateHUD();
+    }
+  });
+
+  enemies.forEach(e => {
+    if(!e.alive) return;
+    if(e.dead){ e.dead--; if(e.dead<=0) e.alive=false; return; }
+    if(Math.abs(e.x-P.x) > LW*1.2) return;
+    e.x += e.vx;
+    const ahead = Math.floor((e.vx<0 ? e.x-2 : e.x+e.w+2)/TS);
+    if(isSolid(ahead, Math.floor((e.y+e.h/2)/TS)) || !isSolid(ahead, Math.floor((e.y+e.h+4)/TS))) e.vx *= -1;
+    if(P.inv<=0 && P.x+P.w-4>e.x && P.x+4<e.x+e.w && P.y+P.h>e.y && P.y<e.y+e.h){
+      if(P.vy>1.2 && P.y+P.h-P.vy<=e.y+10){
+        e.dead=26; e.y+=18; e.h=8; P.vy=-8.4;
+        burst(e.x+e.w/2, e.y, "#7A4A24", 8); SFX.stomp();
+      } else if(!AUTO.on) hurt();     // 自动演示不被打断
+    }
+  });
+
+  if(P.x > castleX+70) return winGame();
+
+  if(tickN % 20 === 0) updateHUD();
+
+  camLead += ((P.dir*54) - camLead)*.05;
+  const want = P.x - LW*.40 + camLead;
+  camX += (Math.max(0, Math.min(levelW-LW, want)) - camX)*.15;
+  if(camX < 0) camX = 0;
+}
+function hurt(){
+  if(P.inv > 0) return;
+  lives--; updateHUD();
+  if(lives <= 0) return die(false);
+  P.inv = 90; P.vy = -7; P.vx = -P.dir*3.5; SFX.hurt();
+  banner(t(UI.hurt), t(UI.lifeLeft)+" "+lives);
+}
+function die(costLife){
+  if(costLife !== false){ lives = Math.max(0, lives-1); updateHUD(); }
+  state = "dead"; P.deadT = 0; P.vy = -9.5; bgmOff(); SFX.die();
+}
+function respawn(){
+  if(lives <= 0) lives = 3;
+  let cp = 2*TS;
+  boards.forEach(b => { if(b.read) cp = b.x + 150; });
+  P.x = cp; P.y = (GROW-1)*TS - P.h - 4; P.vx = 0; P.vy = 0; P.inv = 70;
+  camX = Math.max(0, Math.min(levelW-LW, P.x - LW*.4));
+  state = "play"; updateHUD(); bgmOn();
+  banner(t(UI.respawn), t(UI.respawnS));
+}
+function winGame(){
+  state = "win"; bgmOff(); SFX.win();
+  renderWin(); $("win").classList.add("on");
+}
+function render(){
+  updateScene();
+  ctx.clearRect(0,0,LW,LH);
+  drawSky();
+  ctx.save();
+  const oy = LH - WORLD_H;
+  ctx.translate(0, oy > 0 ? oy : 0);
+  const ug = ctx.createLinearGradient(0, GROW*TS, 0, WORLD_H);
+  ug.addColorStop(0, SC.g.deep); ug.addColorStop(1, "rgba(8,6,12,.96)");
+  ctx.fillStyle = ug; ctx.fillRect(0, GROW*TS, LW, WORLD_H-GROW*TS);
+  drawCastle();
+  worldEdges().forEach(([gx, wi]) => drawGate(gx, wi));
+  drawTiles();
+  drawCoins();
+  enemies.forEach(e => { if(e.alive) drawEnemy(e); });
+  if(camX < 420){
+    const x = 150-camX, y = GROW*TS;
+    ctx.fillStyle="#7C5B33"; ctx.fillRect(x+98,y-46,10,46);
+    ctx.fillStyle="#FDFBF5"; ctx.fillRect(x,y-104,214,58);
+    ctx.strokeStyle="#1B2430"; ctx.lineWidth=4; ctx.strokeRect(x,y-104,214,58);
+    ctx.fillStyle="#1B2430"; ctx.font="900 21px -apple-system,sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(CV.name, x+107, y-81);
+    ctx.fillStyle="#2563EB"; ctx.font="900 11px -apple-system,sans-serif";
+    ctx.fillText(t(UI.startHint), x+107, y-61);
+  }
+  drawPlayer();
+  drawParts();
+  ctx.restore();
+  layoutBoards();
+}
+function loop(){ update(); render(); requestAnimationFrame(loop); }
+
+/* ============================================================
+   输入
+   ============================================================ */
+const KEYMAP = { ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right",
+  Space:"jump", ArrowUp:"jump", KeyW:"jump", KeyJ:"jump", ShiftLeft:"run", ShiftRight:"run" };
+addEventListener("keydown", e => {
+  const k = KEYMAP[e.code];
+  if(k || e.code === "Escape" || e.code === "Enter") e.preventDefault();
+  if(e.code === "KeyM"){ toggleMute(); return; }
+  if(e.code === "KeyL"){ setLang(lang === "zh" ? "en" : "zh"); return; }
+  if(e.code === "KeyR" && !e.metaKey && !e.ctrlKey){ toggleRead(); return; }
+  if(e.code === "Escape"){ if($("read").classList.contains("on")) toggleRead(); return; }
+  if(state === "start" && (k === "jump" || e.code === "Enter")){ startGame(); return; }
+  if(state === "win" && k === "jump"){ restart(); return; }
+  if(!k) return;
+  if(AUTO.on && (k === "left" || k === "right" || k === "jump")) setAuto(false);
+  if(k === "jump" && !keys.jump) P.jbuf = JBUF;
+  keys[k] = true;
+});
+addEventListener("keyup", e => { const k = KEYMAP[e.code]; if(k && !AUTO.on) keys[k] = false; });
+function hold(el, key){
+  const on = ev => { ev.preventDefault(); if(AUTO.on) setAuto(false);
+    if(key === "jump") P.jbuf = JBUF; keys[key] = true; };
+  const off = ev => { ev.preventDefault(); keys[key] = false; };
+  el.addEventListener("touchstart", on, {passive:false});
+  el.addEventListener("touchend", off, {passive:false});
+  el.addEventListener("touchcancel", off, {passive:false});
+  el.addEventListener("mousedown", on); el.addEventListener("mouseup", off); el.addEventListener("mouseleave", off);
+}
+hold($("tLeft"),"left"); hold($("tRight"),"right"); hold($("tJump"),"jump");
+
+/* ============================================================
+   UI
+   ============================================================ */
+function toggleMute(){
+  muted = !muted; $("btnMute").textContent = muted ? "♪̸" : "♪";
+  if(muted) bgmOff(); else if(state === "play") bgmOn();
+}
+function toggleRead(){
+  const on = $("read").classList.toggle("on");
+  if(on){ if(state === "play"){ state = "read"; bgmOff(); } }
+  else if(state === "read"){ state = "play"; bgmOn(); }
+}
+function setLang(l){
+  lang = l;
+  document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+  $("btnLang").textContent = l === "zh" ? "EN" : "中";
+  mountBoards(); paintUI();
+}
+$("btnMute").onclick = toggleMute;
+$("btnRead").onclick = toggleRead;
+$("btnLang").onclick = () => setLang(lang === "zh" ? "en" : "zh");
+$("btnAuto").onclick = () => setAuto(!AUTO.on);
+$("btnRead2").onclick = () => { $("start").classList.remove("on"); toggleRead(); };
+$("btnRead3").onclick = () => { $("win").classList.remove("on"); toggleRead(); };
+$("btnBack").onclick = () => toggleRead();
+$("btnPrint").onclick = () => window.print();
+$("btnStart").onclick = startGame;
+$("btnAgain").onclick = restart;
+
+function startGame(){
+  $("start").classList.remove("on");
+  state = "play"; ac(); bgmOn();
+}
+function restart(){
+  $("win").classList.remove("on");
+  buildLevel(); mountBoards(); resetRun(); paintUI();
+  state = "play"; bgmOn();
+}
+function resetRun(){
+  coinCnt = 0; lives = 3;
+  P.x = 2*TS; P.y = (GROW-1)*TS - P.h - 4; P.vx = 0; P.vy = 0; P.inv = 0;
+  camX = 0; camLead = 0; AUTO.dwell = 0; AUTO.hold = 0;
+  boards.forEach(b => b.read = false);
+  WORLDS.forEach(w => w.entered = false);
+  updateScene();
+  updateHUD();
+}
+
+/* ============================================================
+   文案渲染
+   ============================================================ */
+const chipHTML = () => CV.contacts.map(c => '<span class="chip">'+esc(t(c))+'</span>').join('');
+function paintUI(){
+  document.title = CV.name + " · " + (lang==="zh" ? "横版简历" : "Side-scrolling CV");
+  $("stOpen").textContent = t(CV.open);
+  $("stName").innerHTML = esc(CV.name) + ' <em>' + esc(t(CV.tagline)) + '</em>';
+  $("stTag").textContent = t(CV.role);
+  $("stStats").innerHTML = CV.stats.map(s => '<div><b>'+esc(s.v)+'</b><span>'+esc(t(s.k))+'</span></div>').join('');
+  $("stChips").innerHTML = chipHTML();
+  $("stKeys").innerHTML = t(UI.keys);
+  $("btnStartT").textContent = t(UI.start);
+  $("btnReadT").textContent = t(UI.readBtn);
+  $("btnRead3T").textContent = t(UI.read3);
+  $("btnAgainT").textContent = t(UI.again);
+  $("btnBackT").textContent = t(UI.back);
+  $("btnPrintT").textContent = t(UI.print);
+  $("btnMailT").textContent = t(UI.mailBtn);
+  $("btnMail").href = "mailto:" + CV.mail;
+  $("hStageL").textContent = t(UI.stage);
+  $("hCoinL").textContent = t(UI.coin);
+  $("hLifeL").textContent = t(UI.life);
+  $("btnAuto").textContent = AUTO.on ? "▶ AUTO" : "✋ " + (lang==="zh" ? "手动" : "MANUAL");
+  buildRead(); updateHUD();
+  if($("win").classList.contains("on")) renderWin();
+}
+function renderWin(){
+  $("wTitle").textContent = t(UI.winT);
+  $("wWords").textContent = t(UI.winW);
+  $("wChips").innerHTML = chipHTML();
+}
+function buildRead(){
+  const C = lang==="zh" ? "：" : ": ";
+  let h = '<div class="rd-h">'+esc(CV.name)+'</div><div class="rd-sub">'+
+          esc(t(CV.tagline))+' · '+esc(t(CV.role))+'<br>'+CV.contacts.map(c=>esc(t(c))).join(' ｜ ')+'</div>';
+  h += '<div class="rd-sec"><span class="rd-st">'+esc(t(CV.intro.eye))+'</span><div class="rd-it">'+
+       CV.intro.lines.map(l => '<div class="rd-l">'+esc(t(l))+'</div>').join('')+'</div></div>';
+  h += '<div class="rd-sec"><span class="rd-st">'+(lang==="zh"?"工作经历":"EXPERIENCE")+'</span>';
+  CV.jobs.forEach(j => {
+    h += '<div class="rd-it"><div class="rd-ih"><span class="rd-in">'+esc(t(j.title))+'</span>'+
+         '<span class="rd-id">'+esc(t(j.date))+'</span></div>'+
+         j.lines.map(l => '<div class="rd-l">'+esc(t(l))+'</div>').join('');
+    if(j.works){
+      h += '<div class="rd-works">'+esc(t(j.worksTitle))+'</div>'+
+           j.works.map(w => '<div class="rd-l"><b>'+esc(t(w.n))+C+'</b>'+esc(t(w.d))+'</div>').join('');
+    }
+    h += '</div>';
+  });
+  h += '</div>';
+  h += '<div class="rd-sec"><span class="rd-st">'+esc(t(CV.skills.eye))+'</span><div class="rd-it">'+
+       CV.skills.rows.map(r => '<div class="rd-l"><b>'+esc(t(r.k))+C+'</b>'+esc(t(r.v))+'</div>').join('')+
+       '<div class="rd-l">'+esc(t(CV.skills.edu))+'</div></div></div>';
+  h += '<div class="rd-sec"><span class="rd-st">'+esc(t(CV.contact.eye))+'</span><div class="rd-it">'+
+       '<div class="rd-l">'+esc(t(CV.contact.line))+'</div>'+
+       '<div class="rd-l">'+CV.contacts.map(c=>esc(t(c))).join(' ｜ ')+'</div></div></div>';
+  $("rdBody").innerHTML = h;
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+buildLevel();
+mountBoards();
+resize();
+resetRun();
+paintUI();
+setAuto(true, true);
+loop();
+</script>
+</body>
+</html>
